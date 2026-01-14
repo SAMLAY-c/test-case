@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>测试用例生成器 - Test Case Generator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* Navigation */
+        .navbar {
+            background: white;
+            border-radius: 10px;
+            padding: 20px 30px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .navbar h1 {
+            font-size: 24px;
+            color: #333;
+            font-weight: 600;
+        }
+
+        .navbar a {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 500;
+            transition: color 0.3s;
+        }
+
+        .navbar a:hover {
+            color: #764ba2;
+        }
+
+        /* Main content */
+        .main-content {
+            background: white;
+            border-radius: 10px;
+            padding: 40px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .section {
+            margin-bottom: 30px;
+        }
+
+        .section h2 {
+            font-size: 18px;
+            color: #333;
+            margin-bottom: 15px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .section h2::before {
+            content: '';
+            width: 4px;
+            height: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 2px;
+        }
+
+        /* Form elements */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            color: #555;
+            margin-bottom: 8px;
+        }
+
+        input[type="text"],
+        input[type="password"],
+        textarea {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s;
+            font-family: inherit;
+        }
+
+        input[type="text"]:focus,
+        input[type="password"]:focus,
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 120px;
+        }
+
+        /* Upload area */
+        .upload-area {
+            border: 2px dashed #d0d0d0;
+            border-radius: 10px;
+            padding: 40px;
+            text-align: center;
+            transition: all 0.3s;
+            background: #fafafa;
+            cursor: pointer;
+        }
+
+        .upload-area:hover,
+        .upload-area.drag-over {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+
+        .upload-icon {
+            font-size: 48px;
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+
+        .upload-text {
+            font-size: 16px;
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        .upload-hint {
+            font-size: 13px;
+            color: #999;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .file-info {
+            margin-top: 15px;
+            padding: 12px;
+            background: #f0f4ff;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .file-info.active {
+            display: block;
+        }
+
+        .file-info p {
+            font-size: 14px;
+            color: #333;
+            margin: 5px 0;
+        }
+
+        /* Model display */
+        .model-display {
+            padding: 12px 16px;
+            background: #f5f5f5;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            color: #333;
+        }
+
+        /* Button */
+        .btn-generate {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 20px;
+        }
+
+        .btn-generate:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-generate:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        /* Loading spinner */
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            font-size: 16px;
+            color: #666;
+        }
+
+        /* Result section */
+        .result-section {
+            display: none;
+            margin-top: 40px;
+            padding-top: 40px;
+            border-top: 2px solid #e0e0e0;
+        }
+
+        .result-section.active {
+            display: block;
+        }
+
+        .result-content {
+            background: #f9f9f9;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            max-height: 500px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .btn-download {
+            display: inline-block;
+            padding: 14px 30px;
+            background: #4caf50;
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: 600;
+            transition: all 0.3s;
+            text-align: center;
+        }
+
+        .btn-download:hover {
+            background: #45a049;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(76, 175, 80, 0.3);
+        }
+
+        /* Error message */
+        .error-message {
+            background: #ffebee;
+            border-left: 4px solid #f44336;
+            padding: 15px;
+            border-radius: 4px;
+            margin-top: 15px;
+            display: none;
+        }
+
+        .error-message.active {
+            display: block;
+        }
+
+        .error-message p {
+            color: #c62828;
+            font-size: 14px;
+            margin: 0;
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .tab {
+            padding: 12px 24px;
+            background: none;
+            border: none;
+            font-size: 14px;
+            font-weight: 500;
+            color: #666;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.3s;
+        }
+
+        .tab.active {
+            color: #667eea;
+        }
+
+        .tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: #667eea;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .main-content {
+                padding: 20px;
+            }
+
+            .navbar {
+                flex-direction: column;
+                gap: 15px;
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Navigation -->
+        <nav class="navbar">
+            <h1>📋 测试用例生成器</h1>
+            <a href="https://www.volcengine.com/docs/82379" target="_blank">API 文档</a>
+        </nav>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- File Upload Section -->
+            <div class="section">
+                <h2>1. 上传内容</h2>
+
+                <div class="tabs">
+                    <button class="tab active" data-tab="upload">上传文件</button>
+                    <button class="tab" data-tab="text">直接输入文本</button>
+                </div>
+
+                <div id="uploadTab" class="tab-content active">
+                    <div class="upload-area" id="uploadArea">
+                        <div class="upload-icon">📁</div>
+                        <p class="upload-text">拖拽文件到这里，或点击选择文件</p>
+                        <p class="upload-hint">支持 PDF 和 TXT 文件</p>
+                        <input type="file" id="fileInput" accept=".pdf,.txt">
+                    </div>
+                    <div class="file-info" id="fileInfo"></div>
+                </div>
+
+                <div id="textTab" class="tab-content">
+                    <textarea id="textInput" placeholder="请输入或粘贴文本内容..."></textarea>
+                </div>
+            </div>
+
+            <!-- API Configuration -->
+            <div class="section">
+                <h2>2. API 配置</h2>
+                <div class="form-group">
+                    <label for="apiKey">API Key *</label>
+                    <input type="password" id="apiKey" placeholder="请输入您的火山引擎 API Key">
+                </div>
+            </div>
+
+            <!-- Prompt Configuration -->
+            <div class="section">
+                <h2>3. 提示词配置</h2>
+                <div class="form-group">
+                    <label for="systemPrompt">系统提示词</label>
+                    <textarea id="systemPrompt">根据用户的输入生成符合要求的测试用例</textarea>
+                </div>
+            </div>
+
+            <!-- Model Selection -->
+            <div class="section">
+                <h2>4. 模型选择</h2>
+                <div class="form-group">
+                    <label>当前选择的模型</label>
+                    <div class="model-display">doubao-seed-1-6-flash-250828</div>
+                </div>
+            </div>
+
+            <!-- Generate Button -->
+            <button class="btn-generate" id="generateBtn">生成测试用例</button>
+
+            <!-- Loading -->
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p class="loading-text">正在生成测试用例，请稍候...</p>
+            </div>
+
+            <!-- Error Message -->
+            <div class="error-message" id="errorMessage">
+                <p id="errorText"></p>
+            </div>
+
+            <!-- Result Section -->
+            <div class="result-section" id="resultSection">
+                <h2>生成结果</h2>
+                <div class="result-content" id="resultContent"></div>
+                <a href="#" class="btn-download" id="downloadBtn">下载 DOCX 文件</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="https://unpkg.com/docx@8.2.0/build/index.umd.js"></script>
+
+    <script>
+        // PDF.js worker
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+        // Global variables
+        let uploadedFileContent = '';
+        let generatedContent = '';
+
+        // DOM elements
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const fileInfo = document.getElementById('fileInfo');
+        const textInput = document.getElementById('textInput');
+        const apiKeyInput = document.getElementById('apiKey');
+        const systemPromptInput = document.getElementById('systemPrompt');
+        const generateBtn = document.getElementById('generateBtn');
+        const loading = document.getElementById('loading');
+        const errorMessage = document.getElementById('errorMessage');
+        const errorText = document.getElementById('errorText');
+        const resultSection = document.getElementById('resultSection');
+        const resultContent = document.getElementById('resultContent');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const tabs = document.querySelectorAll('.tab');
+        const tabContents = document.querySelectorAll('.tab-content');
+
+        // Tab switching
+        tabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                const tabName = tab.dataset.tab;
+
+                tabs.forEach(t => t.classList.remove('active'));
+                tabContents.forEach(c => c.classList.remove('active'));
+
+                tab.classList.add('active');
+                document.getElementById(tabName + 'Tab').classList.add('active');
+            });
+        });
+
+        // File upload
+        uploadArea.addEventListener('click', () => fileInput.click());
+
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('drag-over');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('drag-over');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('drag-over');
+            const file = e.dataTransfer.files[0];
+            if (file) handleFile(file);
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) handleFile(file);
+        });
+
+        async function handleFile(file) {
+            const fileSize = (file.size / 1024).toFixed(2);
+            fileInfo.innerHTML = `<p><strong>文件名:</strong> ${file.name}</p><p><strong>文件大小:</strong> ${fileSize} KB</p>`;
+            fileInfo.classList.add('active');
+
+            if (file.type === 'application/pdf') {
+                await extractTextFromPDF(file);
+            } else if (file.type === 'text/plain') {
+                const text = await file.text();
+                uploadedFileContent = text;
+                fileInfo.innerHTML += `<p><strong>状态:</strong> ✅ 文件已加载</p>`;
+            } else {
+                showError('不支持的文件格式。请上传 PDF 或 TXT 文件。');
+                fileInfo.classList.remove('active');
+            }
+        }
+
+        async function extractTextFromPDF(file) {
+            try {
+                const arrayBuffer = await file.arrayBuffer();
+                const pdf = await pdfjsLib.getDocument(arrayBuffer).promise;
+                let fullText = '';
+
+                for (let i = 1; i <= pdf.numPages; i++) {
+                    const page = await pdf.getPage(i);
+                    const textContent = await page.getTextContent();
+                    const pageText = textContent.items.map(item => item.str).join(' ');
+                    fullText += pageText + '\n';
+                }
+
+                uploadedFileContent = fullText;
+                fileInfo.innerHTML += `<p><strong>页数:</strong> ${pdf.numPages}</p>`;
+                fileInfo.innerHTML += `<p><strong>状态:</strong> ✅ PDF 内容已提取</p>`;
+            } catch (error) {
+                showError('PDF 文件解析失败: ' + error.message);
+                fileInfo.classList.remove('active');
+            }
+        }
+
+        // Generate button
+        generateBtn.addEventListener('click', async () => {
+            const apiKey = apiKeyInput.value.trim();
+            const systemPrompt = systemPromptInput.value.trim();
+            const directTextInput = textInput.value.trim();
+
+            // Validation
+            if (!apiKey) {
+                showError('请输入 API Key');
+                return;
+            }
+
+            const contentToProcess = uploadedFileContent || directTextInput;
+            if (!contentToProcess) {
+                showError('请上传文件或输入文本内容');
+                return;
+            }
+
+            // Hide previous results and errors
+            hideError();
+            resultSection.classList.remove('active');
+
+            // Show loading
+            loading.classList.add('active');
+            generateBtn.disabled = true;
+
+            try {
+                // Call API
+                const result = await callVolcanoEngineAPI(apiKey, systemPrompt, contentToProcess);
+
+                // Display result
+                generatedContent = result;
+                resultContent.textContent = result;
+                resultSection.classList.add('active');
+
+                // Generate DOCX
+                await generateDOCX(result);
+
+            } catch (error) {
+                showError('生成失败: ' + error.message);
+            } finally {
+                loading.classList.remove('active');
+                generateBtn.disabled = false;
+            }
+        });
+
+        async function callVolcanoEngineAPI(apiKey, systemPrompt, content) {
+            const url = 'https://ark.cn-beijing.volces.com/api/v3/chat/completions';
+
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${apiKey}`
+                },
+                body: JSON.stringify({
+                    model: 'doubao-seed-1-6-flash-250828',
+                    messages: [
+                        { role: 'system', content: systemPrompt },
+                        { role: 'user', content: content }
+                    ]
+                })
+            });
+
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.error?.message || 'API 请求失败');
+            }
+
+            const data = await response.json();
+            return data.choices[0].message.content;
+        }
+
+        async function generateDOCX(content) {
+            const { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType } = docx;
+
+            const doc = new Document({
+                sections: [{
+                    properties: {},
+                    children: [
+                        new Paragraph({
+                            text: "测试用例生成结果",
+                            heading: HeadingLevel.HEADING_1,
+                            alignment: AlignmentType.CENTER,
+                            spacing: { after: 400 }
+                        }),
+                        new Paragraph({
+                            text: `生成时间: ${new Date().toLocaleString('zh-CN')}`,
+                            alignment: AlignmentType.RIGHT,
+                            spacing: { after: 400 }
+                        }),
+                        new Paragraph({
+                            text: content,
+                            spacing: { after: 200 }
+                        })
+                    ]
+                }]
+            });
+
+            const blob = await Packer.toBlob(doc);
+            const url = URL.createObjectURL(blob);
+            downloadBtn.href = url;
+            downloadBtn.download = `测试用例_${new Date().getTime()}.docx`;
+        }
+
+        function showError(message) {
+            errorText.textContent = message;
+            errorMessage.classList.add('active');
+        }
+
+        function hideError() {
+            errorMessage.classList.remove('active');
+        }
+
+        // API Key visibility toggle (optional enhancement)
+        apiKeyInput.addEventListener('focus', function() {
+            this.type = 'text';
+        });
+
+        apiKeyInput.addEventListener('blur', function() {
+            this.type = 'password';
+        });
+    </script>
+</body>
+</html>
